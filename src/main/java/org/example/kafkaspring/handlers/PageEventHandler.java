@@ -1,6 +1,5 @@
 package org.example.kafkaspring.handlers;
 
-
 import org.apache.kafka.common.serialization.Serdes;
 import org.apache.kafka.streams.KeyValue;
 import org.apache.kafka.streams.kstream.Grouped;
@@ -26,7 +25,6 @@ public class PageEventHandler {
             System.out.println("****************************************************");
             System.out.println("Received Page Event: " + input.toString());
             System.out.println("****************************************************");
-
         };
     }
 
@@ -39,20 +37,15 @@ public class PageEventHandler {
                 10+new Random().nextInt(10000));
     }
 
+    // Counts visits per page over 5-second windows; "count-store" is queried by /analytics
     @Bean
-    public Function<KStream<String, PageEvent>, KStream<String, Long>> kStream(){
-        return (stream)->
-                stream
-                        //.filter((k,v)->v.duration()>100)
-                        .map((k,v)->new KeyValue<>(v.name(), 0L))
+    public Function<KStream<String, PageEvent>, KStream<String, Long>> kStreamFunction(){
+        return (input)->
+                input.map((k,v)->new KeyValue<>(v.name(), 0L))
                         .groupByKey(Grouped.with(Serdes.String(), Serdes.Long()))
-                        .windowedBy(TimeWindows.of(Duration.ofSeconds(5)))
-                        //.aggregate(()->0.0, (k,v,total)->total+v, Materialized.as("total-store"))
+                        .windowedBy(TimeWindows.ofSizeWithNoGrace(Duration.ofSeconds(5)))
                         .count(Materialized.as("count-store"))
                         .toStream()
-                        .map((k,v)->new KeyValue<>(k.key(), v))
-                ;
-
+                        .map((k,v)->new KeyValue<>(k.key(), v));
     }
-
 }
