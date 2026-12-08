@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 @Component
 public class PageEventHandler {
     @Bean
-    public Consumer<PageEvent> handlePageEvent() {
+    public Consumer<PageEvent> pageEventConsumer() {
         return (input)->{
             System.out.println("****************************************************");
             System.out.println("Received Page Event: " + input.toString());
